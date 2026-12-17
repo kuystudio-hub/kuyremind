@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laporan Daily Checking</title>
+<style>
+:root{
+  --navy:#16324f; --blue:#2563eb; --blue-2:#3b82f6; --blue-soft:#eaf2ff;
+  --bg:#f5f8fc; --card:#ffffff; --text:#0f1f33; --muted:#64748b; --line:#e2e8f0;
+  --ok:#dcfce7; --ok-t:#15803d; --warn:#fef3c7; --warn-t:#92400e;
+  --radius:18px; --shadow:0 10px 30px -12px rgba(22,50,79,.18);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+header{background:linear-gradient(120deg,var(--navy) 0%,var(--blue) 60%,var(--blue-2) 100%);color:#fff;box-shadow:0 8px 24px -10px rgba(22,50,79,.5)}
+.brand{display:flex;align-items:center;gap:14px;max-width:1180px;margin:0 auto;padding:20px}
+.brand img{width:52px;height:52px;border-radius:14px;background:#fff}
+.brand h1{margin:0;font-size:1.2rem;font-weight:700}
+.brand p{margin:2px 0 0;font-size:.88rem;opacity:.85}
+main{max-width:1180px;margin:0 auto;padding:24px 20px 56px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line);padding:22px;margin-bottom:20px}
+.hero{background:linear-gradient(135deg,#fff 0%,var(--blue-soft) 100%);border:1px solid #d6e6fb;border-radius:var(--radius);padding:22px;margin-bottom:20px}
+.hero h2{margin:0;color:var(--navy);font-size:1.15rem}
+.hero p{margin:4px 0 0;color:var(--muted);font-size:.92rem}
+.sechead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sechead h2{margin:0;font-size:1.05rem;color:var(--navy)}
+.badge{padding:5px 12px;border-radius:999px;font-size:.78rem;font-weight:700;background:var(--warn);color:var(--warn-t)}
+.badge.ok{background:var(--ok);color:var(--ok-t)}
+.meta{color:var(--muted);font-size:.86rem;margin:12px 0 12px}
+.photos{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+figure{margin:0}
+.photos img{width:100%;border-radius:14px;display:block;border:1px solid var(--line);box-shadow:0 4px 14px -8px rgba(22,50,79,.25)}
+figcaption{font-size:.84rem;color:var(--muted);margin-top:8px;font-weight:500}
+.kosong{height:120px;border-radius:14px;border:1.5px dashed #c5d7ee;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.85rem;background:#f7fbff;text-align:center;padding:8px}
+.btn{display:inline-flex;align-items:center;padding:11px 18px;border-radius:999px;background:var(--blue);color:#fff;border:0;font-weight:600;cursor:pointer;font-size:.9rem;font-family:inherit;box-shadow:0 6px 16px -8px rgba(37,99,235,.7)}
+.pesan{color:var(--muted);text-align:center;padding:48px 0}
+@media (max-width:640px){main{padding:18px 14px 44px}.brand h1{font-size:1.02rem}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <img src="logo.png" alt="Logo">
+    <div>
+      <h1>Daily Checking Outlet Tenggilis</h1>
+      <p id="tgl-label"></p>
+    </div>
+  </div>
+</header>
+<main>
+  <div id="isi"></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmtTgl = iso => new Date(iso + "T00:00:00").toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const waktu = iso => new Date(iso).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" });
+
+const tgl = new URLSearchParams(location.search).get("tanggal") || "";
+
+function pesan(teks) {
+  $("isi").innerHTML = `<div class="card pesan">${esc(teks)}</div>`;
+}
+
+async function init() {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(tgl)) return pesan("Tanggal tidak valid. Gunakan link dari halaman input.");
+  $("tgl-label").textContent = fmtTgl(tgl);
+
+  const { data, error } = await sb.from("laporan_harian").select("*").eq("tanggal", tgl).maybeSingle();
+  if (error) return pesan("Gagal memuat laporan: " + error.message);
+  if (!data) return pesan("Laporan untuk tanggal ini belum tersedia. Laporan dibuat otomatis setelah seluruh 10 bagian terkirim.");
+
+  const secs = data.sections;
+  const foto = secs.reduce((a, s) => a + s.slots.filter(x => x.url).length, 0);
+
+  $("isi").innerHTML = `
+    <div class="hero">
+      <h2>Ringkasan</h2>
+      <p>${secs.length} bagian lengkap · total ${foto} foto · dibuat ${esc(waktu(data.selesai_at))}</p>
+      <div style="margin-top:14px"><button class="btn" id="salin">Salin link laporan</button></div>
+    </div>
+    ${secs.map(s => `
+      <div class="card">
+        <div class="sechead">
+          <h2>${s.no}. ${esc(s.title)}</h2>
+          <span class="badge ${s.slots.some(x => x.url) ? "ok" : ""}">${s.slots.filter(x => x.url).length}/${s.slots.length}</span>
+        </div>
+        <p class="meta">Diperbarui: ${esc(waktu(s.updated_at))}</p>
+        <div class="photos">${s.slots.map(x => x.url
+          ? `<figure><a href="${esc(x.url)}" target="_blank"><img src="${esc(x.url)}" alt="${esc(x.label)}"></a><figcaption>${esc(x.label)}</figcaption></figure>`
+          : `<figure><div class="kosong">${esc(x.label)}: belum ada foto</div></figure>`).join("")}</div>
+      </div>`).join("")}`;
+
+  $("salin").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      $("salin").textContent = "Tersalin";
+    } catch (e) {
+      alert("Salin link ini: " + location.href);
+    }
+  });
+}
+init();
+</script>
+</body>
+</html>

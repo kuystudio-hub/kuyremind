@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Checking Outlet Tenggilis</title>
+<style>
+:root{
+  --navy:#16324f; --blue:#2563eb; --blue-2:#3b82f6; --blue-soft:#eaf2ff;
+  --bg:#f5f8fc; --card:#ffffff; --text:#0f1f33; --muted:#64748b; --line:#e2e8f0;
+  --ok:#dcfce7; --ok-t:#15803d; --warn:#fef3c7; --warn-t:#92400e; --err:#dc2626;
+  --radius:18px; --shadow:0 10px 30px -12px rgba(22,50,79,.18);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;-webkit-font-smoothing:antialiased}
+.gate{min-height:100vh;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+
+header{background:linear-gradient(120deg,var(--navy) 0%,var(--blue) 60%,var(--blue-2) 100%);color:#fff;position:sticky;top:0;z-index:20;box-shadow:0 8px 24px -10px rgba(22,50,79,.5)}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;max-width:1180px;margin:0 auto;padding:18px 20px 12px}
+.brand{display:flex;align-items:center;gap:14px}
+.brand img{width:52px;height:52px;border-radius:14px;background:#fff}
+.brand-text h1{margin:0;font-size:1.2rem;font-weight:700}
+.brand-text p{margin:2px 0 0;font-size:.85rem;opacity:.85}
+.userbox{display:flex;align-items:center;gap:10px;font-size:.88rem;flex-wrap:wrap}
+.role{padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.2);font-size:.72rem;font-weight:700;text-transform:uppercase}
+nav.tabs{display:flex;gap:6px;overflow-x:auto;max-width:1180px;margin:0 auto;padding:0 20px 14px;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:999px;padding:9px 16px;font-size:.87rem;font-weight:500;cursor:pointer;white-space:nowrap;font-family:inherit}
+nav.tabs button.active{background:#fff;color:var(--navy);font-weight:700}
+
+main{max-width:1180px;margin:0 auto;padding:24px 20px 56px}
+#status{color:var(--muted);font-size:.87rem;margin-bottom:12px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line);padding:22px;margin-bottom:20px}
+.card h2{margin:0 0 14px;font-size:1.05rem;color:var(--navy);font-weight:700}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.hero{background:linear-gradient(135deg,#fff 0%,var(--blue-soft) 100%);border:1px solid #d6e6fb;border-radius:var(--radius);padding:22px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.hero h2{margin:0;color:var(--navy);font-size:1.15rem}
+.hero p{margin:4px 0 0;color:var(--muted);font-size:.9rem}
+.hero .date{min-width:220px}
+.banner{background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff;border-radius:var(--radius);padding:18px 22px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;box-shadow:var(--shadow)}
+.banner:empty{display:none}
+.banner .meta{color:rgba(255,255,255,.8);word-break:break-all;margin:4px 0 0}
+.banner .btn{background:#fff;color:var(--navy);box-shadow:none}
+
+label{display:flex;flex-direction:column;gap:7px;font-size:.8rem;color:var(--muted);font-weight:600;letter-spacing:.2px;text-transform:uppercase}
+input,select,textarea{padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:#fbfdff;color:var(--text);font-size:.95rem;font-family:inherit;width:100%;text-transform:none;letter-spacing:0;font-weight:400;transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(37,99,235,.15)}
+textarea{resize:vertical}
+input[type=file]{padding:9px;font-size:.8rem;background:#fff}
+
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 18px;border-radius:999px;border:0;background:var(--blue);color:#fff;font-size:.9rem;font-weight:600;cursor:pointer;text-decoration:none;font-family:inherit;transition:transform .15s,box-shadow .2s,opacity .2s;box-shadow:0 6px 16px -8px rgba(37,99,235,.7)}
+button:hover:not(:disabled),.btn:hover{transform:translateY(-1px)}
+button.secondary{background:var(--blue-soft);color:var(--blue);box-shadow:none}
+button.wa,.btn.wa{background:#16a34a;box-shadow:0 6px 16px -8px rgba(22,163,74,.7)}
+button.danger{background:#fff;color:var(--err);border:1px solid #fecaca;padding:7px 12px;font-size:.8rem;box-shadow:none}
+button.ghost{background:rgba(255,255,255,.18);color:#fff;box-shadow:none;padding:8px 14px;font-size:.82rem}
+button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none;transform:none}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
+
+.sechead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sechead h2{margin:0}
+.badge{padding:5px 12px;border-radius:999px;font-size:.78rem;font-weight:700;background:var(--warn);color:var(--warn-t)}
+.badge.ok{background:var(--ok);color:var(--ok-t)}
+.cells{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));margin-top:14px}
+.cell{display:flex;flex-direction:column;gap:9px}
+.glabel{font-weight:600;font-size:.88rem;color:var(--navy)}
+.ph{height:130px;border-radius:14px;border:1.5px dashed #c5d7ee;background:linear-gradient(180deg,#fbfdff,#f1f7ff);overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.82rem;text-align:center;padding:8px}
+.ph img{width:100%;height:100%;object-fit:cover}
+.note{color:var(--muted);font-size:.86rem;margin:12px 0 0;min-height:1.2em}
+.meta{color:var(--muted);font-size:.86rem;margin:0 0 12px}
+.template{background:#f7fbff;border:1px solid #d6e6fb;border-radius:14px;padding:14px 16px;margin-top:16px;white-space:pre-wrap;font-size:.9rem}
+.row{padding:12px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+
+.table-wrap{overflow-x:auto;border-radius:14px;border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;min-width:500px;background:#fff}
+th,td{padding:12px 14px;text-align:left;font-size:.88rem;border-bottom:1px solid var(--line)}
+th{background:var(--blue-soft);color:var(--navy);font-weight:700;font-size:.8rem;text-transform:uppercase;letter-spacing:.3px}
+tr:last-child td{border-bottom:0}
+
+.photos{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));margin-top:12px}
+figure{margin:0}
+.photos img{width:100%;border-radius:14px;display:block;border:1px solid var(--line)}
+figcaption{font-size:.84rem;color:var(--muted);margin-top:8px}
+
+@media (max-width:640px){
+  .brand img{width:44px;height:44px}
+  .brand-text h1{font-size:1.02rem}
+  main{padding:18px 14px 44px}
+  .card,.hero,.banner{padding:18px}
+  .hero .date{min-width:0;width:100%}
+}
+</style>
+</head>
+<body>
+
+<div id="gate" class="gate">Memeriksa login...</div>
+
+<div id="app" hidden>
+<header>
+  <div class="topbar">
+    <div class="brand">
+      <img src="logo.png" alt="Logo">
+      <div class="brand-text">
+        <h1>Daily Checking Outlet Tenggilis</h1>
+        <p>Input, pantau, dan bagikan laporan harian</p>
+      </div>
+    </div>
+    <div class="userbox">
+      <span id="u-nama"></span>
+      <span class="role" id="u-role"></span>
+      <button class="ghost" id="btn-logout">Keluar</button>
+    </div>
+  </div>
+  <nav class="tabs">
+    <button class="active" data-v="input">Daily Checking</button>
+    <button data-v="laporan">Laporan Daily</button>
+    <button data-v="shift">Input Shift</button>
+    <button data-v="jadwal">Jadwal Shift</button>
+    <button data-v="dokumentasi">Dokumentasi</button>
+    <button data-v="rekapshift" data-admin hidden>Rekap Shift</button>
+    <button data-v="riwayat" data-admin hidden>Riwayat</button>
+    <button data-v="akun" data-admin hidden>Kelola Akun</button>
+  </nav>
+</header>
+
+<main>
+  <div id="status"></div>
+  <div id="banner" class="banner"></div>
+
+  <!-- DAILY CHECKING -->
+  <section id="v-input">
+    <div class="hero">
+      <div>
+        <h2>Input Daily Checking</h2>
+        <p>Kirim foto per bagian. Laporan harian otomatis dibuat setelah 10 bagian terkirim.</p>
+      </div>
+      <label class="date">Tanggal laporan <input type="date" id="tgl"></label>
+    </div>
+    <div id="sections"></div>
+  </section>
+
+  <!-- LAPORAN DAILY -->
+  <section id="v-laporan" hidden>
+    <div class="hero">
+      <div>
+        <h2>Laporan Daily</h2>
+        <p id="ringkas"></p>
+      </div>
+      <label class="date">Tanggal laporan <input type="date" id="tgl2"></label>
+    </div>
+    <div class="card">
+      <div class="btnrow" style="margin-top:0">
+        <button class="secondary" id="btn-share">Salin link laporan</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Rekapan</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>No</th><th>Bagian</th><th>Foto</th><th>Status</th></tr></thead>
+          <tbody id="rekap"></tbody>
+        </table>
+      </div>
+    </div>
+    <div id="laporan-secs"></div>
+  </section>
+
+  <!-- INPUT SHIFT -->
+  <section id="v-shift" hidden>
+    <div class="card">
+      <h2>Tambah Pilihan Shift</h2>
+      <form id="sh-form">
+        <div class="grid">
+          <label>Nama <input type="text" id="sh-nama" required placeholder="Nama karyawan"></label>
+          <label>Jobdesk <select id="sh-job"><option>Operator</option><option>Customer Service</option></select></label>
+          <label>Tanggal <input type="date" id="sh-tgl" required></label>
+          <label>Pilihan <select id="sh-pil">
+            <option value="Shift 1">Shift 1 (13.00 - 17.00)</option>
+            <option value="Shift 2">Shift 2 (17.00 - 21.00)</option>
+            <option value="Izin">Izin</option>
+            <option value="Longshift">Longshift</option>
+            <option value="Ngelongshift">Ngelongshift</option>
+          </select></label>
+        </div>
+        <div class="grid" id="sh-izin-box" hidden style="margin-top:16px;">
+          <label>Digantikan oleh <input type="text" id="sh-izin-peng" placeholder="Nama pengganti"></label>
+        </div>
+        <div class="grid" id="sh-long-box" hidden style="margin-top:16px;">
+          <label>Bagian (untuk Ngelongshift) <select id="sh-bagian"><option>Operator</option><option>Customer Service</option></select></label>
+          <label>Menggantikan siapa <input type="text" id="sh-gantikan" placeholder="Nama yang digantikan"></label>
+        </div>
+        <p class="note" id="sh-hint"></p>
+        <div class="btnrow"><button type="submit">Simpan</button></div>
+      </form>
+      <div id="sh-template-box" hidden>
+        <div class="template" id="sh-template"></div>
+        <div class="btnrow"><button class="wa" id="sh-wa">Salin pesan & buka WA Grup</button></div>
+        <p class="note" id="sh-wa-status"></p>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Data Shift Terbaru</h2>
+      <div id="sh-list"></div>
+    </div>
+  </section>
+
+  <!-- JADWAL SHIFT -->
+  <section id="v-jadwal" hidden>
+    <div class="card">
+      <h2>Jadwal Shift</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>No</th><th>Tanggal</th><th>Nama</th><th>Jobdesk</th><th>Pilihan</th><th>Keterangan</th><th>Aksi</th></tr></thead>
+          <tbody id="jd-body"></tbody>
+        </table>
+      </div>
+      <p class="note" id="jd-empty"></p>
+    </div>
+  </section>
+
+  <!-- REKAP SHIFT (admin) -->
+  <section id="v-rekapshift" hidden>
+    <div class="card">
+      <div class="sechead">
+        <h2>Rekap per Jobdesk</h2>
+        <button class="secondary" id="btn-csv">Unduh CSV (Excel / Sheets)</button>
+      </div>
+      <div class="table-wrap" style="margin-top:14px;">
+        <table>
+          <thead><tr><th>Jobdesk</th><th>Shift 1</th><th>Shift 2</th><th>Izin</th><th>Longshift</th><th>Ngelongshift</th><th>Total</th></tr></thead>
+          <tbody id="rs-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Izin (Pengganti)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Tanggal</th><th>Nama</th><th>Jobdesk</th><th>Digantikan oleh</th></tr></thead>
+          <tbody id="rs-izin"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Longshift & Ngelongshift</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Tanggal</th><th>Nama</th><th>Pilihan</th><th>Bagian</th><th>Menggantikan</th></tr></thead>
+          <tbody id="rs-long"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- DOKUMENTASI -->
+  <section id="v-dokumentasi" hidden>
+    <div class="card">
+      <h2>Kirim Dokumentasi</h2>
+      <div class="grid">
+        <label>Nama <input type="text" id="dk-nama" placeholder="Nama kamu"></label>
+        <label>Jenis <select id="dk-jenis">
+          <option>Video keramaian toko</option><option>Foto gagal cetak</option><option>Briefing opening</option>
+        </select></label>
+        <label>File (wajib) <input type="file" id="dk-file" accept="video/*,image/*"></label>
+        <label>Keterangan (opsional) <input type="text" id="dk-ket" placeholder="Contoh: jam 15.30"></label>
+      </div>
+      <label style="margin-top:16px;">Preview template <textarea id="dk-prev" rows="7" readonly></textarea></label>
+      <div class="btnrow">
+        <button class="wa" id="dk-kirim" disabled>Unggah & Salin ke WA</button>
+      </div>
+      <p class="note" id="dk-status"></p>
+    </div>
+  </section>
+
+  <!-- RIWAYAT (admin) -->
+  <section id="v-riwayat" hidden>
+    <div class="card">
+      <h2>Riwayat Aktivitas</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Waktu</th><th>Nama</th><th>Aksi</th><th>Detail</th></tr></thead>
+          <tbody id="rw-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- KELOLA AKUN (admin) -->
+  <section id="v-akun" hidden>
+    <div class="card">
+      <h2>Tambah Akun Crew</h2>
+      <div class="grid">
+        <label>Username <input type="text" id="ak-user" placeholder="contoh: budi.crew"></label>
+        <label>Password awal <input type="password" id="ak-pass" placeholder="Minimal 6 karakter"></label>
+        <label>Nama <input type="text" id="ak-nama" placeholder="Nama crew"></label>
+        <label>Jobdesk <select id="ak-job"><option>Operator</option><option>Customer Service</option></select></label>
+      </div>
+      <div class="btnrow"><button id="ak-buat">Buat Akun</button></div>
+      <p class="note" id="ak-status"></p>
+    </div>
+    <div class="card">
+      <h2>Daftar Akun</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Username</th><th>Nama</th><th>Peran</th><th>Jobdesk</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody id="ak-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
