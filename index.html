@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Checking Outlet Tenggilis</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --navy:#16324f; --blue:#2563eb; --blue2:#3b82f6; --soft:#eaf2ff;
+  --bg:#f4f7fb; --card:#fff; --text:#0f1f33; --muted:#64748b; --line:#e2e8f0;
+  --ok:#dcfce7; --okt:#15803d; --warn:#fef3c7; --warnt:#92400e; --err:#dc2626;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+button,input,select,textarea{font:inherit}
+button{padding:10px 16px;border:0;border-radius:999px;background:var(--blue);color:#fff;font-weight:600;cursor:pointer;box-shadow:0 6px 16px -8px rgba(37,99,235,.7)}
+button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+button.secondary{background:var(--soft);color:var(--blue);box-shadow:none}
+button.wa{background:#16a34a;box-shadow:0 6px 16px -8px rgba(22,163,74,.7)}
+button.danger{background:#fff;color:var(--err);border:1px solid #fecaca;box-shadow:none;padding:6px 12px;font-size:.8rem}
+button.ghost{background:rgba(255,255,255,.18);box-shadow:none;padding:7px 14px;font-size:.82rem}
+a.btn{display:inline-block;padding:10px 16px;border-radius:999px;background:var(--blue);color:#fff;text-decoration:none;font-weight:600;font-size:.9rem}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fbfdff;color:var(--text);font-size:.95rem}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(37,99,235,.15)}
+label{display:flex;flex-direction:column;gap:6px;font-size:.78rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.2px}
+
+.fatal{position:fixed;top:0;left:0;right:0;z-index:99;background:var(--err);color:#fff;padding:12px 16px;font-weight:600;font-size:.9rem;word-break:break-word}
+.toast{position:fixed;right:16px;bottom:16px;z-index:99;background:var(--navy);color:#fff;padding:12px 18px;border-radius:14px;box-shadow:0 10px 30px -10px rgba(0,0,0,.4);max-width:360px;font-size:.9rem}
+
+.gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(120deg,var(--navy),var(--blue) 60%,var(--blue2))}
+.gate p{color:#fff}
+.login{background:#fff;border-radius:24px;padding:34px 28px;width:100%;max-width:380px;display:grid;gap:14px;text-align:center;box-shadow:0 30px 60px -20px rgba(0,0,0,.35)}
+.login h1{margin:0;font-size:1.15rem;color:var(--navy)}
+.login .sub{margin:-8px 0 4px;color:var(--muted);font-size:.9rem}
+.login form, .login label{text-align:left}
+.logo{width:72px;height:72px;border-radius:18px;justify-self:center;object-fit:cover;background:#fff}
+.err{color:var(--err);font-size:.88rem;min-height:1.2em;margin:0}
+
+header.top{background:linear-gradient(120deg,var(--navy),var(--blue) 60%,var(--blue2));color:#fff;position:sticky;top:0;z-index:20;box-shadow:0 8px 24px -10px rgba(22,50,79,.5)}
+.bar{max-width:1180px;margin:0 auto;padding:16px 20px 10px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:14px}
+.brand img{width:48px;height:48px;border-radius:14px;background:#fff;object-fit:cover}
+.brand h1{margin:0;font-size:1.15rem}
+.brand p{margin:2px 0 0;font-size:.85rem;opacity:.85}
+.user{display:flex;align-items:center;gap:10px;font-size:.9rem;flex-wrap:wrap}
+.role{background:rgba(255,255,255,.2);padding:3px 10px;border-radius:999px;font-size:.72rem;font-weight:700;text-transform:uppercase}
+nav{max-width:1180px;margin:0 auto;padding:0 20px 14px;display:flex;gap:6px;overflow-x:auto}
+nav button{background:rgba(255,255,255,.14);box-shadow:none;padding:8px 14px;font-size:.86rem;font-weight:500;white-space:nowrap}
+nav button.active{background:#fff;color:var(--navy);font-weight:700}
+
+main{max-width:1180px;margin:0 auto;padding:22px 20px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:18px;box-shadow:0 10px 30px -14px rgba(22,50,79,.15)}
+.card h2{margin:0 0 12px;font-size:1.05rem;color:var(--navy)}
+.hero{background:linear-gradient(135deg,#fff,var(--soft));border:1px solid #d6e6fb;border-radius:18px;padding:20px 22px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.hero h2{margin:0;color:var(--navy);font-size:1.15rem}
+.hero p{margin:4px 0 0;color:var(--muted);font-size:.9rem}
+.hero label{min-width:220px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.sechead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.sechead h2{margin:0}
+.badge{background:var(--warn);color:var(--warnt);padding:4px 12px;border-radius:999px;font-size:.78rem;font-weight:700}
+.badge.ok{background:var(--ok);color:var(--okt)}
+.cells{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));margin-top:14px}
+.cell{display:grid;gap:8px}
+.glabel{font-weight:600;font-size:.88rem;color:var(--navy)}
+.ph{height:130px;border:1.5px dashed #c5d7ee;border-radius:14px;background:#f7fbff;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.82rem;overflow:hidden;text-align:center;padding:8px}
+.ph img{width:100%;height:100%;object-fit:cover}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.note{color:var(--muted);font-size:.86rem;margin:10px 0 0;min-height:1.2em}
+.meta{color:var(--muted);font-size:.86rem;margin:0 0 10px}
+.template{background:#f7fbff;border:1px solid #d6e6fb;border-radius:14px;padding:14px 16px;margin-top:14px;white-space:pre-wrap;font-size:.9rem}
+.row{padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.table{overflow-x:auto;border:1px solid var(--line);border-radius:14px;margin-top:8px}
+table{width:100%;border-collapse:collapse;min-width:520px;background:#fff}
+th,td{padding:11px 14px;text-align:left;font-size:.88rem;border-bottom:1px solid var(--line)}
+th{background:var(--soft);color:var(--navy);font-size:.78rem;text-transform:uppercase;letter-spacing:.3px}
+tr:last-child td{border-bottom:0}
+.photos{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));margin-top:10px}
+figure{margin:0}
+.photos img{width:100%;border-radius:14px;border:1px solid var(--line);display:block}
+figcaption{font-size:.84rem;color:var(--muted);margin-top:6px}
+.banner{background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff;border-radius:18px;padding:18px 22px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.banner .meta{color:rgba(255,255,255,.8);word-break:break-all;margin:4px 0 0}
+.banner .btn{background:#fff;color:var(--navy)}
+.banner button.secondary{background:#fff;color:var(--navy)}
+@media(max-width:640px){main{padding:16px 14px 48px}.brand h1{font-size:1rem}.hero label{min-width:0;width:100%}}
+</style>
+</head>
+<body>
+
+<div id="fatal" class="fatal" hidden></div>
+<div id="toast" class="toast" hidden></div>
+
+<!-- MEMUAT -->
+<section id="loading" class="gate"><p>Memuat aplikasi...</p></section>
+
+<!-- LOGIN -->
+<section id="login" class="gate" hidden>
+  <form id="loginForm" class="login">
+    <img src="logo.png" alt="Logo" class="logo">
+    <h1>Daily Checking Outlet Tenggilis</h1>
+    <p class="sub">Masuk untuk melanjutkan</p>
+    <label>Username <input id="lUser" autocomplete="username" required></label>
+    <label>Password <input id="lPass" type="password" autocomplete="current-password" required></label>
+    <p id="lErr" class="err"></p>
+    <button id="lBtn" type="submit">Masuk</button>
+  </form>
+</section>
+
+<!-- LAPORAN PUBLIK (dibuka lewat link) -->
+<section id="public" hidden>
+  <header class="top">
+    <div class="bar">
+      <div class="brand"><img src="logo.png" alt="Logo"><div><h1>Daily Checking Outlet Tenggilis</h1><p id="pubTgl"></p></div></div>
+    </div>
+  </header>
+  <main id="pubBody"></main>
+</section>
+
+<!-- APLIKASI -->
+<section id="app" hidden>
+  <header class="top">
+    <div class="bar">
+      <div class="brand"><img src="logo.png" alt="Logo"><div><h1>Daily Checking Outlet Tenggilis</h1><p>Input, pantau, dan bagikan laporan harian</p></div></div>
+      <div class="user">
+        <span id="uNama"></span><span id="uRole" class="role"></span>
+        <button id="btnOut" class="ghost">Keluar</button>
+      </div>
+    </div>
+    <nav>
+      <button data-v="daily">Daily Checking</button>
+      <button data-v="laporan">Laporan Daily</button>
+      <button data-v="shift">Input Shift</button>
+      <button data-v="jadwal">Jadwal Shift</button>
+      <button data-v="rekap" data-admin hidden>Rekap Shift</button>
+      <button data-v="dok">Dokumentasi</button>
+      <button data-v="riwayat" data-admin hidden>Riwayat</button>
+      <button data-v="akun" data-admin hidden>Kelola Akun</button>
+    </nav>
+  </header>
+
+  <main>
+    <div id="banner" class="banner" hidden></div>
+
+    <!-- DAILY CHECKING -->
+    <section id="v-daily">
+      <div class="hero">
+        <div><h2>Input Daily Checking</h2><p>Kirim foto per bagian. Laporan harian otomatis dibuat setelah 10 bagian terkirim.</p></div>
+        <label>Tanggal laporan <input type="date" id="tgl"></label>
+      </div>
+      <div id="sections"></div>
+    </section>
+
+    <!-- LAPORAN DAILY -->
+    <section id="v-laporan" hidden>
+      <div class="hero">
+        <div><h2>Laporan Daily</h2><p id="ringkas"></p></div>
+        <label>Tanggal laporan <input type="date" id="tgl2"></label>
+      </div>
+      <div class="card"><button class="secondary" id="btnShare">Salin link laporan</button></div>
+      <div class="card">
+        <h2>Rekapan</h2>
+        <div class="table"><table>
+          <thead><tr><th>No</th><th>Bagian</th><th>Foto</th><th>Status</th></tr></thead>
+          <tbody id="rekapDaily"></tbody>
+        </table></div>
+      </div>
+      <div id="laporanSecs"></div>
+    </section>
+
+    <!-- INPUT SHIFT -->
+    <section id="v-shift" hidden>
+      <div class="card">
+        <h2>Tambah Pilihan Shift</h2>
+        <form id="shForm">
+          <div class="grid">
+            <label>Nama <input id="shNama" required placeholder="Nama karyawan"></label>
+            <label>Jobdesk <select id="shJob"><option>Operator</option><option>Customer Service</option></select></label>
+            <label>Tanggal <input type="date" id="shTgl" required></label>
+            <label>Pilihan <select id="shPil">
+              <option value="Shift 1">Shift 1 (13.00 - 17.00)</option>
+              <option value="Shift 2">Shift 2 (17.00 - 21.00)</option>
+              <option value="Izin">Izin</option>
+              <option value="Longshift">Longshift</option>
+              <option value="Ngelongshift">Ngelongshift</option>
+            </select></label>
+          </div>
+          <div class="grid" id="shIzinBox" hidden style="margin-top:14px">
+            <label>Digantikan oleh <input id="shIzinPeng" placeholder="Nama pengganti"></label>
+          </div>
+          <div class="grid" id="shLongBox" hidden style="margin-top:14px">
+            <label>Bagian (untuk Ngelongshift) <select id="shBagian"><option>Operator</option><option>Customer Service</option></select></label>
+            <label>Menggantikan siapa <input id="shGantikan" placeholder="Nama yang digantikan"></label>
+          </div>
+          <p class="note" id="shHint"></p>
+          <div class="btnrow"><button type="submit">Simpan</button></div>
+        </form>
+        <div id="shTplBox" hidden>
+          <div class="template" id="shTpl"></div>
+          <div class="btnrow"><button class="wa" id="shWa">Salin pesan & buka WA Grup</button></div>
+        </div>
+      </div>
+      <div class="card"><h2>Data Shift Terbaru</h2><div id="shList"></div></div>
+    </section>
+
+    <!-- JADWAL -->
+    <section id="v-jadwal" hidden>
+      <div class="card">
+        <h2>Jadwal Shift</h2>
+        <div class="table"><table>
+          <thead><tr><th>No</th><th>Tanggal</th><th>Nama</th><th>Jobdesk</th><th>Pilihan</th><th>Keterangan</th><th>Aksi</th></tr></thead>
+          <tbody id="jdBody"></tbody>
+        </table></div>
+        <p class="note" id="jdEmpty"></p>
+      </div>
+    </section>
+
+    <!-- REKAP SHIFT (admin) -->
+    <section id="v-rekap" hidden>
+      <div class="card">
+        <div class="sechead"><h2>Rekap per Jobdesk</h2><button class="secondary" id="btnCsv">Unduh CSV (Excel / Sheets)</button></div>
+        <div class="table"><table>
+          <thead><tr><th>Jobdesk</th><th>Shift 1</th><th>Shift 2</th><th>Izin</th><th>Longshift</th><th>Ngelongshift</th><th>Total</th></tr></thead>
+          <tbody id="rsBody"></tbody>
+        </table></div>
+      </div>
+      <div class="card"><h2>Izin (Pengganti)</h2><div class="table"><table>
+        <thead><tr><th>Tanggal</th><th>Nama</th><th>Jobdesk</th><th>Digantikan oleh</th></tr></thead>
+        <tbody id="rsIzin"></tbody></table></div></div>
+      <div class="card"><h2>Longshift & Ngelongshift</h2><div class="table"><table>
+        <thead><tr><th>Tanggal</th><th>Nama</th><th>Pilihan</th><th>Bagian</th><th>Menggantikan</th></tr></thead>
+        <tbody id="rsLong"></tbody></table></div></div>
+    </section>
+
+    <!-- DOKUMENTASI -->
+    <section id="v-dok" hidden>
+      <div class="card">
+        <h2>Kirim Dokumentasi</h2>
+        <div class="grid">
+          <label>Nama <input id="dkNama" placeholder="Nama kamu"></label>
+          <label>Jenis <select id="dkJenis"><option>Video keramaian toko</option><option>Foto gagal cetak</option><option>Briefing opening</option></select></label>
+          <label>File (wajib) <input type="file" id="dkFile" accept="video/*,image/*"></label>
+          <label>Keterangan (opsional) <input id="dkKet" placeholder="Contoh: jam 15.30"></label>
+        </div>
+        <label style="margin-top:14px">Preview template <textarea id="dkPrev" rows="7" readonly></textarea></label>
+        <div class="btnrow"><button class="wa" id="dkKirim" disabled>Unggah & Salin ke WA</button></div>
+        <p class="note" id="dkStatus"></p>
+      </div>
+    </section>
+
+    <!-- RIWAYAT (admin) -->
+    <section id="v-riwayat" hidden>
+      <div class="card">
+        <h2>Riwayat Aktivitas</h2>
+        <div class="table"><table>
+          <thead><tr><th>Waktu</th><th>Nama</th><th>Aksi</th><th>Detail</th></tr></thead>
+          <tbody id="rwBody"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- KELOLA AKUN (admin) -->
+    <section id="v-akun" hidden>
+      <div class="card">
+        <h2>Tambah Akun Crew</h2>
+        <div class="grid">
+          <label>Username <input id="akUser" placeholder="contoh: budi.crew"></label>
+          <label>Password awal <input id="akPass" type="password" placeholder="Minimal 6 karakter"></label>
+          <label>Nama <input id="akNama" placeholder="Nama crew"></label>
+          <label>Jobdesk <select id="akJob"><option>Operator</option><option>Customer Service</option></select></label>
+        </div>
+        <div class="btnrow"><button id="akBtn">Buat Akun</button></div>
+        <p class="note" id="akStatus"></p>
+      </div>
+      <div class="card">
+        <h2>Daftar Akun</h2>
+        <div class="table"><table>
+          <thead><tr><th>Username</th><th>Nama</th><th>Peran</th><th>Jobdesk</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody id="akBody"></tbody>
+        </table></div>
+      </div>
+    </section>
+  </main>
+</section>
+
+<script>
+/* ==================== KONFIGURASI ==================== */
+const CFG = {
+  URL: "https://xgtdtubxqijvglcjdhqk.supabase.co",
+  KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhndGR0dWJ4cWlqdmdsY2pkaHFrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0NzY4OTEsImV4cCI6MjExMzA1Mjg5MX0.ICr3EV_r2Mv2_1mDQC71uyZ9uNHvuXSKYvowGgrAaJQ",
+  FN: "https://xgtdtubxqijvglcjdhqk.supabase.co/functions/v1/buat-akun",
+  WA: "https://chat.whatsapp.com/I7yK7DSOnCC87p51J0xfNC",
+  BUCKET: "laporan-foto",
+  DOMAIN: "app.local"
+};
+
+const SECTIONS = [
+  { no: 1, title: "Check Pelayanan via CCTV", groups: [["Customer Service", 1], ["Ruang Operator", 1], ["Ruang Foto", 1]] },
+  { no: 2, title: "Rating Google Maps", groups: [["Rating Google Maps", 1]] },
+  { no: 3, title: "Bukti Telah Mengisi Daily Report", groups: [["Bukti Daily Report", 1]] },
+  { no: 4, title: "Cek Operasional CCTV", groups: [["Operasional CCTV", 1]] },
+  { no: 5, title: "Checking Foto", groups: [["Studio 1", 3], ["Studio 2", 3], ["Photobox", 3]] },
+  { no: 6, title: "Cash Opname", groups: [["Cash Opname", 2]] },
+  { no: 7, title: "Kebersihan", groups: [["Kebersihan", 4]] },
+  { no: 8, title: "Cek Aset", groups: [["Cek Aset", 4]] },
+  { no: 9, title: "Cek Kondisi Background", groups: [["Kondisi Background", 2]] },
+  { no: 10, title: "Defect / Kerusakan Outlet", groups: [["Defect / Kerusakan", 4]] }
+];
+const VIEWS = ["daily", "laporan", "shift", "jadwal", "rekap", "dok", "riwayat", "akun"];
+const ADMIN_VIEWS = ["rekap", "riwayat", "akun"];
+
+/* ==================== UTILITAS ==================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const todayISO = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const fmtTgl = iso => new Date(iso + "T00:00:00").toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const tglNow = () => new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
+const waktu = iso => iso ? new Date(iso).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" }) : "-";
+const labelsOf = s => s.groups.flatMap(([l, n]) => Array.from({ length: n }, (_, i) => n > 1 ? `${l} ${i + 1}` : l));
+const secOf = no => SECTIONS.find(s => s.no === no);
+const safeName = n => n.replace(/[^a-zA-Z0-9._-]/g, "_");
+const linkLaporan = t => location.origin + location.pathname + "?laporan=" + t;
+const toggleShow = (id, show) => { $(id).hidden = !show; };
+
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; }
+}
+function toast(t) {
+  const el = $("toast");
+  el.textContent = t; el.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { el.hidden = true; }, 4000);
+}
+function fatal(t) { const el = $("fatal"); el.textContent = t; el.hidden = false; }
+window.addEventListener("error", e => fatal("Terjadi error: " + e.message));
+window.addEventListener("unhandledrejection", e => fatal("Terjadi error: " + ((e.reason && e.reason.message) || e.reason)));
+
+function tampilkan(id) {
+  ["loading", "login", "public", "app"].forEach(x => { $(x).hidden = x !== id; });
+}
+
+/* ==================== STATE ==================== */
+let sb = null, me = null;
+let tgl = todayISO();
+let reports = {}, shifts = [], lastShift = null;
+const pending = {}, msgs = {};
+
+/* ==================== MULAI ==================== */
+async function mulai() {
+  if (!window.supabase) {
+    tampilkan("login");
+    $("lErr").textContent = "Library Supabase gagal dimuat. Periksa koneksi internet lalu tekan Ctrl+Shift+R.";
+    return;
+  }
+  sb = window.supabase.createClient(CFG.URL, CFG.KEY);
+
+  const q = new URLSearchParams(location.search);
+  if (q.get("laporan")) return tampilkanPublik(q.get("laporan"));
+
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return tampilkan("login");
+  await masuk(session.user.id);
+}
+
+/* ==================== LOGIN ==================== */
+$("loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("lErr").textContent = "";
+  $("lBtn").disabled = true;
+  $("lBtn").textContent = "Memeriksa...";
+  try {
+    const username = $("lUser").value.trim().toLowerCase().split("@")[0];
+    const email = `${username}@${CFG.DOMAIN}`;
+    const { data, error } = await sb.auth.signInWithPassword({ email, password: $("lPass").value });
+    if (error) { $("lErr").textContent = "Username atau password salah."; return; }
+    await masuk(data.user.id);
+  } catch (err) {
+    $("lErr").textContent = "Gagal login: " + err.message;
+  } finally {
+    $("lBtn").disabled = false;
+    $("lBtn").textContent = "Masuk";
+  }
+});
+
+async function masuk(uid) {
+  const { data: prof, error } = await sb.from("profiles").select("*").eq("id", uid).maybeSingle();
+  if (error) { tampilkan("login"); $("lErr").textContent = "Gagal membaca profil: " + error.message; return; }
+  if (!prof) {
+    await sb.auth.signOut();
+    tampilkan("login");
+    $("lErr").textContent = "Akun ini belum terdaftar di tabel profiles. Hubungi admin.";
+    return;
+  }
+  if (!prof.aktif) {
+    await sb.auth.signOut();
+    tampilkan("login");
+    $("lErr").textContent = "Akun ini dinonaktifkan.";
+    return;
+  }
+  me = prof;
+  tampilkan("app");
+  $("uNama").textContent = me.nama;
+  $("uRole").textContent = me.role === "admin" ? "Admin" : "Crew";
+  document.querySelectorAll("[data-admin]").forEach(b => { b.hidden = me.role !== "admin"; });
+
+  $("tgl").value = tgl; $("tgl2").value = tgl; $("shTgl").value = tgl;
+  updateShiftForm();
+  cekDokumentasi();
+
+  await Promise.all([loadReports(), loadShifts()]);
+  langsung();
+  routeKe(location.hash.slice(1) || "daily");
+}
+
+$("btnOut").addEventListener("click", async () => {
+  await sb.auth.signOut();
+  location.hash = "";
+  location.reload();
+});
+
+function langsung() {
+  try {
+    sb.channel("live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "reports" }, () => loadReports())
+      .on("postgres_changes", { event: "*", schema: "public", table: "shifts" }, () => loadShifts())
+      .subscribe();
+  } catch (e) { /* realtime opsional */ }
+}
+
+async function log(aksi, detail) {
+  try { await sb.from("activity_log").insert({ user_id: me.id, nama: me.nama, aksi, detail }); } catch (e) {}
+}
+
+/* ==================== NAVIGASI ==================== */
+document.querySelectorAll("nav button").forEach(b =>
+  b.addEventListener("click", () => { location.hash = b.dataset.v; }));
+window.addEventListener("hashchange", () => { if (me) routeKe(location.hash.slice(1)); });
+
+function routeKe(v) {
+  if (!VIEWS.includes(v) || (ADMIN_VIEWS.includes(v) && me.role !== "admin")) v = "daily";
+  VIEWS.forEach(x => toggleShow("v-" + x, x === v));
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.v === v));
+  if (v === "riwayat") loadRiwayat();
+  if (v === "akun") loadAkun();
+  if (v === "rekap") renderRekap();
+  renderSemua();
+}
+
+function renderSemua() {
+  if (!me) return;
+  renderDaily();
+  renderLaporan();
+  renderShift();
+}
+
+function setTanggal(v) {
+  tgl = v || todayISO();
+  $("tgl").value = tgl; $("tgl2").value = tgl;
+  Object.keys(pending).forEach(k => delete pending[k]);
+  loadReports();
+}
+$("tgl").addEventListener("change", e => setTanggal(e.target.value));
+$("tgl2").addEventListener("change", e => setTanggal(e.target.value));
+
+/* ==================== DAILY CHECKING ==================== */
+async function loadReports() {
+  const r = await sb.from("reports").select("*").eq("tanggal", tgl);
+  if (r.error) return fatal("Gagal memuat laporan: " + r.error.message);
+  reports = {};
+  (r.data || []).forEach(x => { reports[x.no] = x; });
+  await cekHarian();
+  renderSemua();
+}
+
+function renderDaily() {
+  $("sections").innerHTML = SECTIONS.map(s => {
+    const labs = labelsOf(s);
+    const sv = (reports[s.no] && reports[s.no].slots) || [];
+    const pd = pending[s.no] || {};
+    const terisi = labs.filter((_, i) => pd[i] || (sv[i] && sv[i].url)).length;
+    const cells = labs.map((lab, i) => {
+      const src = pd[i] ? pd[i].url : ((sv[i] && sv[i].url) || "");
+      return `<div class="cell">
+        <div class="glabel">${esc(lab)}</div>
+        <div class="ph">${src ? `<img src="${esc(src)}" alt="">` : "Belum ada foto"}</div>
+        <input type="file" accept="image/*" class="pick" data-no="${s.no}" data-i="${i}">
+      </div>`;
+    }).join("");
+    const setelah = reports[s.no]
+      ? `<div class="btnrow">
+           <a class="btn" target="_blank" href="${esc(linkLaporan(tgl))}">Lihat laporan</a>
+           <button class="wa" data-wa="${s.no}">Salin pesan & buka WA Grup</button>
+         </div>` : "";
+    return `<div class="card">
+      <div class="sechead">
+        <h2>${s.no}. ${esc(s.title)}</h2>
+        <span class="badge ${terisi === labs.length ? "ok" : ""}">${terisi}/${labs.length}</span>
+      </div>
+      <div class="cells">${cells}</div>
+      <div class="btnrow">
+        <button class="secondary" data-fill="${s.no}">Isi kekurangan dari laporan sebelumnya</button>
+        <button class="wa" data-send="${s.no}" ${terisi ? "" : "disabled"}>Kirim bagian ini</button>
+      </div>
+      <p class="note">${esc(msgs[s.no] || "")}</p>
+      ${setelah}
+    </div>`;
+  }).join("");
+}
+
+$("sections").addEventListener("change", e => {
+  const t = e.target;
+  if (!t.classList.contains("pick") || !t.files[0]) return;
+  const no = +t.dataset.no, i = +t.dataset.i;
+  (pending[no] ||= {})[i] = { file: t.files[0], url: URL.createObjectURL(t.files[0]) };
+  renderDaily();
+});
+
+$("sections").addEventListener("click", e => {
+  const t = e.target;
+  if (t.dataset.send) kirim(+t.dataset.send);
+  else if (t.dataset.fill) isiKurang(+t.dataset.fill);
+  else if (t.dataset.wa) salinWA(+t.dataset.wa);
+});
+
+async function kirim(no) {
+  const s = secOf(no), labs = labelsOf(s);
+  const lama = (reports[no] && reports[no].slots) || [];
+  const pd = pending[no] || {};
+  msgs[no] = "Mengunggah foto asli, mohon tunggu...";
+  renderDaily();
+  try {
+    const slots = [];
+    for (let i = 0; i < labs.length; i++) {
+      const p = pd[i];
+      if (p && p.file) {
+        const path = `${tgl}/${no}/${i + 1}_${Date.now()}_${safeName(p.file.name)}`;
+        const up = await sb.storage.from(CFG.BUCKET).upload(path, p.file, { contentType: p.file.type, upsert: false });
+        if (up.error) throw up.error;
+        const url = sb.storage.from(CFG.BUCKET).getPublicUrl(path).data.publicUrl;
+        slots.push({ label: labs[i], url });
+      } else if (p && p.fromUrl) {
+        slots.push({ label: labs[i], url: p.fromUrl });
+      } else if (lama[i] && lama[i].url) {
+        slots.push({ label: labs[i], url: lama[i].url });
+      } else {
+        slots.push({ label: labs[i], url: "" });
+      }
+    }
+    const r = await sb.from("reports").upsert({
+      id: `${tgl}_${no}`, tanggal: tgl, no, title: s.title, slots,
+      dikirim_oleh: me.id, updated_at: new Date().toISOString()
+    });
+    if (r.error) throw r.error;
+    delete pending[no];
+    await log("kirim_daily", `${s.title} (${tgl})`);
+    await loadReports();
+    msgs[no] = "Tersimpan. Laporan bagian ini sudah tampil di tab Laporan Daily.";
+    await cekSelesai();
+    toast(`Bagian "${s.title}" berhasil dikirim.`);
+  } catch (err) {
+    msgs[no] = "Gagal menyimpan: " + err.message;
+  }
+  renderDaily();
+}
+
+async function isiKurang(no) {
+  const labs = labelsOf(secOf(no));
+  const sekarang = (reports[no] && reports[no].slots) || [];
+  const r = await sb.from("reports").select("*").eq("no", no).lt("tanggal", tgl)
+    .order("tanggal", { ascending: false }).limit(1);
+  if (r.error) { msgs[no] = "Gagal: " + r.error.message; return renderDaily(); }
+  const prev = r.data && r.data[0];
+  if (!prev) { msgs[no] = "Belum ada laporan sebelumnya untuk bagian ini."; return renderDaily(); }
+
+  pending[no] = pending[no] || {};
+  let n = 0;
+  labs.forEach((_, i) => {
+    const pv = prev.slots && prev.slots[i];
+    const ada = pending[no][i] || (sekarang[i] && sekarang[i].url);
+    if (pv && pv.url && !ada) {
+      pending[no][i] = { fromUrl: pv.url, url: pv.url };
+      n++;
+    }
+  });
+  msgs[no] = n
+    ? `${n} foto diisi dari laporan ${prev.tanggal}. Tekan "Kirim bagian ini" untuk menyimpan.`
+    : "Tidak ada slot kosong yang bisa diisi.";
+  renderDaily();
+}
+
+function pesanBagian(no) {
+  const s = secOf(no), v = reports[no];
+  const daftar = v.slots.map(x => `- ${x.label}${x.url ? "" : " (kosong)"}`).join("\n");
+  return `*DAILY CHECKING OUTLET TENGGILIS*
+${s.no}. ${s.title}
+Tanggal : ${fmtTgl(v.tanggal)}
+Foto : ${v.slots.filter(x => x.url).length} dari ${v.slots.length}
+${daftar}
+
+Laporan lengkap: ${linkLaporan(tgl)}`;
+}
+
+async function salinWA(no) {
+  if (!reports[no]) return;
+  await copyText(pesanBagian(no));
+  msgs[no] = "Pesan sudah disalin. Tempel di grup WhatsApp.";
+  renderDaily();
+  window.open(CFG.WA, "_blank");
+}
+
+async function cekSelesai() {
+  if (!SECTIONS.every(s => reports[s.no])) return;
+  const sections = SECTIONS.map(s => ({
+    no: s.no, title: s.title, slots: reports[s.no].slots, updated_at: reports[s.no].updated_at
+  }));
+  const r = await sb.from("laporan_harian").upsert({ tanggal: tgl, sections, selesai_at: new Date().toISOString() });
+  if (r.error) return fatal("Gagal membuat laporan harian: " + r.error.message);
+  await log("laporan_harian_selesai", tgl);
+  await cekHarian();
+}
+
+async function cekHarian() {
+  const r = await sb.from("laporan_harian").select("tanggal").eq("tanggal", tgl).maybeSingle();
+  const b = $("banner");
+  if (!r.data) { b.hidden = true; b.innerHTML = ""; return; }
+  const link = linkLaporan(tgl);
+  b.hidden = false;
+  b.innerHTML = `<div>
+      <strong>Laporan harian ${esc(fmtTgl(tgl))} sudah lengkap.</strong>
+      <div class="meta">${esc(link)}</div>
+    </div>
+    <div class="btnrow" style="margin:0">
+      <a class="btn" target="_blank" href="${esc(link)}">Buka laporan</a>
+      <button class="secondary" data-copy="${esc(link)}">Salin link</button>
+    </div>`;
+}
+
+$("banner").addEventListener("click", async e => {
+  const link = e.target.dataset.copy;
+  if (!link) return;
+  if (await copyText(link)) toast("Link laporan sudah disalin.");
+  else alert("Salin link ini: " + link);
+});
+
+/* ==================== LAPORAN DAILY ==================== */
+function renderLaporan() {
+  const rows = SECTIONS.map(s => ({ s, v: reports[s.no] }));
+  const sudah = rows.filter(x => x.v).length;
+  const foto = rows.reduce((a, x) => a + (x.v ? x.v.slots.filter(y => y.url).length : 0), 0);
+  $("ringkas").textContent = `${fmtTgl(tgl)}: ${sudah} dari ${SECTIONS.length} bagian terkirim, total ${foto} foto.`;
+  $("rekapDaily").innerHTML = rows.map(({ s, v }) => {
+    const n = v ? v.slots.filter(y => y.url).length : 0;
+    return `<tr><td>${s.no}</td><td>${esc(s.title)}</td><td>${n}</td><td>${v ? "Terkirim" : "Belum"}</td></tr>`;
+  }).join("");
+  $("laporanSecs").innerHTML = rows.map(({ s, v }) => `
+    <div class="card">
+      <div class="sechead">
+        <h2>${s.no}. ${esc(s.title)}</h2>
+        <span class="badge ${v ? "ok" : ""}">${v ? "Terkirim" : "Belum"}</span>
+      </div>
+      <p class="meta">${v ? "Diperbarui: " + esc(waktu(v.updated_at)) : "Belum ada foto untuk bagian ini."}</p>
+      ${v ? `<div class="photos">${v.slots.map(x => x.url
+        ? `<figure><a href="${esc(x.url)}" target="_blank"><img src="${esc(x.url)}" alt=""></a><figcaption>${esc(x.label)}</figcaption></figure>`
+        : `<figure><div class="ph">${esc(x.label)}: belum ada</div></figure>`).join("")}</div>` : ""}
+    </div>`).join("");
+}
+
+$("btnShare").addEventListener("click", async () => {
+  const link = linkLaporan(tgl);
+  if (await copyText(link)) toast("Link laporan sudah disalin.");
+  else alert("Salin link ini: " + link);
+});
+
+/* ==================== LAPORAN PUBLIK ==================== */
+async function tampilkanPublik(t) {
+  tampilkan("public");
+  $("pubTgl").textContent = fmtTgl(t);
+  const r = await sb.from("laporan_harian").select("*").eq("tanggal", t).maybeSingle();
+  if (r.error) { $("pubBody").innerHTML = `<div class="card">Gagal memuat laporan: ${esc(r.error.message)}</div>`; return; }
+  if (!r.data) { $("pubBody").innerHTML = `<div class="card">Laporan untuk tanggal ini belum tersedia.</div>`; return; }
+
+  const secs = r.data.sections;
+  const foto = secs.reduce((a, s) => a + s.slots.filter(x => x.url).length, 0);
+  $("pubBody").innerHTML = `
+    <div class="hero"><div><h2>Ringkasan</h2>
+      <p>${secs.length} bagian lengkap · total ${foto} foto · dibuat ${esc(waktu(r.data.selesai_at))}</p></div>
+      <button class="secondary" id="pubSalin">Salin link laporan</button></div>
+    ${secs.map(s => `<div class="card">
+      <div class="sechead"><h2>${s.no}. ${esc(s.title)}</h2>
+        <span class="badge ${s.slots.some(x => x.url) ? "ok" : ""}">${s.slots.filter(x => x.url).length}/${s.slots.length}</span></div>
+      <p class="meta">Diperbarui: ${esc(waktu(s.updated_at))}</p>
+      <div class="photos">${s.slots.map(x => x.url
+        ? `<figure><a href="${esc(x.url)}" target="_blank"><img src="${esc(x.url)}" alt=""></a><figcaption>${esc(x.label)}</figcaption></figure>`
+        : `<figure><div class="ph">${esc(x.label)}: belum ada foto</div></figure>`).join("")}</div>
+    </div>`).join("")}`;
+  $("pubSalin").addEventListener("click", async () => {
+    if (await copyText(location.href)) toast("Link laporan sudah disalin.");
+    else alert("Salin link ini: " + location.href);
+  });
+}
+
+/* ==================== INPUT SHIFT ==================== */
+function updateShiftForm() {
+  const p = $("shPil").value;
+  toggleShow("shIzinBox", p === "Izin");
+  toggleShow("shLongBox", p === "Longshift" || p === "Ngelongshift");
+  $("shHint").textContent = { "Shift 1": "Shift 1: 13.00 - 17.00", "Shift 2": "Shift 2: 17.00 - 21.00" }[p] || "";
+}
+$("shPil").addEventListener("change", updateShiftForm);
+
+const ketShift = d =>
+  d.pilihan === "Izin" ? `Digantikan oleh: ${d.izinPengganti || "-"}` :
+  d.pilihan === "Longshift" ? `Menggantikan: ${d.menggantikan || "-"}` :
+  d.pilihan === "Ngelongshift" ? `Bagian: ${d.bagian}, menggantikan: ${d.menggantikan || "-"}` : "-";
+
+function buatTemplateShift(d) {
+  let b = `*AMBIL SHIFT*\nNama : ${d.nama}\nJobdesk : ${d.jobdesk}\nTanggal : ${fmtTgl(d.tanggal)}\nShift : ${d.pilihan}`;
+  if (d.pilihan === "Izin") b += `\nDigantikan oleh : ${d.izinPengganti || "-"}`;
+  if (d.pilihan === "Longshift") b += `\nMenggantikan : ${d.menggantikan || "-"}`;
+  if (d.pilihan === "Ngelongshift") b += `\nBagian : ${d.bagian}\nMenggantikan : ${d.menggantikan || "-"}`;
+  return b + "\n\nSudah tercatat di jadwal shift. Terima kasih.";
+}
+
+async function loadShifts() {
+  const r = await sb.from("shifts").select("*").order("tanggal");
+  if (r.error) return fatal("Gagal memuat shift: " + r.error.message);
+  shifts = (r.data || []).map(d => ({
+    id: d.id, nama: d.nama, jobdesk: d.jobdesk, tanggal: d.tanggal, pilihan: d.pilihan,
+    izinPengganti: d.izin_pengganti, bagian: d.bagian, menggantikan: d.menggantikan
+  }));
+  renderShift();
+  if (!$("v-rekap").hidden) renderRekap();
+}
+
+function renderShift() {
+  if (!me) return;
+  const admin = me.role === "admin";
+  $("jdBody").innerHTML = shifts.map((d, n) => `<tr>
+    <td>${n + 1}</td><td>${esc(d.tanggal)}</td><td>${esc(d.nama)}</td><td>${esc(d.jobdesk)}</td>
+    <td>${esc(d.pilihan)}</td><td>${esc(ketShift(d))}</td>
+    <td>${admin ? `<button class="danger" data-del="${esc(d.id)}">Hapus</button>` : "-"}</td></tr>`).join("");
+  $("jdEmpty").textContent = shifts.length ? "" : "Belum ada data shift.";
+  $("shList").innerHTML = shifts.slice(-5).reverse().map(d =>
+    `<div class="row"><strong>${esc(d.pilihan)}</strong> · ${esc(d.nama)} · ${esc(d.jobdesk)} · ${esc(d.tanggal)}
+     <div class="note">${esc(ketShift(d))}</div></div>`).join("") || '<p class="note">Belum ada input.</p>';
+}
+
+$("shForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const p = $("shPil").value;
+  const rec = {
+    nama: $("shNama").value.trim(),
+    jobdesk: $("shJob").value,
+    tanggal: $("shTgl").value,
+    pilihan: p,
+    izin_pengganti: p === "Izin" ? $("shIzinPeng").value.trim() : "",
+    bagian: p === "Ngelongshift" ? $("shBagian").value : (p === "Longshift" ? $("shJob").value : ""),
+    menggantikan: (p === "Longshift" || p === "Ngelongshift") ? $("shGantikan").value.trim() : "",
+    dibuat_oleh: me.id
+  };
+  const r = await sb.from("shifts").insert(rec);
+  if (r.error) return alert("Gagal menyimpan: " + r.error.message);
+  await log("tambah_shift", `${rec.nama} - ${rec.pilihan} (${rec.tanggal})`);
+
+  lastShift = { nama: rec.nama, jobdesk: rec.jobdesk, tanggal: rec.tanggal, pilihan: rec.pilihan,
+    izinPengganti: rec.izin_pengganti, bagian: rec.bagian, menggantikan: rec.menggantikan };
+  $("shTpl").textContent = buatTemplateShift(lastShift);
+  toggleShow("shTplBox", true);
+  e.target.reset();
+  $("shTgl").value = tgl;
+  updateShiftForm();
+  toast("Shift tersimpan.");
+  await loadShifts();
+});
+
+$("shWa").addEventListener("click", async () => {
+  if (!lastShift) return;
+  if (await copyText(buatTemplateShift(lastShift))) toast("Pesan sudah disalin. Tempel di grup WhatsApp.");
+  window.open(CFG.WA, "_blank");
+});
+
+$("jdBody").addEventListener("click", async e => {
+  const id = e.target.dataset.del;
+  if (!id || me.role !== "admin" || !confirm("Hapus data shift ini?")) return;
+  const r = await sb.from("shifts").delete().eq("id", id);
+  if (r.error) return alert("Gagal menghapus: " + r.error.message);
+  await log("hapus_shift", id);
+  await loadShifts();
+});
+
+/* ==================== REKAP SHIFT (admin) ==================== */
+function renderRekap() {
+  const pil = ["Shift 1", "Shift 2", "Izin", "Longshift", "Ngelongshift"];
+  $("rsBody").innerHTML = ["Operator", "Customer Service"].map(j => {
+    const rows = shifts.filter(d => d.jobdesk === j);
+    return `<tr><td>${j}</td>${pil.map(p => `<td>${rows.filter(d => d.pilihan === p).length}</td>`).join("")}
+            <td><strong>${rows.length}</strong></td></tr>`;
+  }).join("");
+  $("rsIzin").innerHTML = shifts.filter(d => d.pilihan === "Izin").map(d =>
+    `<tr><td>${esc(d.tanggal)}</td><td>${esc(d.nama)}</td><td>${esc(d.jobdesk)}</td><td>${esc(d.izinPengganti)}</td></tr>`
+  ).join("") || '<tr><td colspan="4" class="note">Belum ada izin.</td></tr>';
+  $("rsLong").innerHTML = shifts.filter(d => d.pilihan === "Longshift" || d.pilihan === "Ngelongshift").map(d =>
+    `<tr><td>${esc(d.tanggal)}</td><td>${esc(d.nama)}</td><td>${esc(d.pilihan)}</td><td>${esc(d.bagian)}</td><td>${esc(d.menggantikan)}</td></tr>`
+  ).join("") || '<tr><td colspan="5" class="note">Belum ada data longshift.</td></tr>';
+}
+
+$("btnCsv").addEventListener("click", () => {
+  const header = ["Tanggal", "Nama", "Jobdesk", "Pilihan", "Izin Pengganti", "Bagian", "Menggantikan"];
+  const rows = shifts.map(d => [d.tanggal, d.nama, d.jobdesk, d.pilihan, d.izinPengganti, d.bagian, d.menggantikan]);
+  const csv = [header, ...rows]
+    .map(r => r.map(c => `"${String(c ?? "").replace(/"/g, '""')}"`).join(","))
+    .join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+  a.download = `rekap-shift-${todayISO()}.csv`;
+  a.click();
+});
+
+/* ==================== DOKUMENTASI ==================== */
+function buatDok(namaFile) {
+  const jenis = $("dkJenis").value;
+  return `*DOKUMENTASI - ${jenis.toUpperCase()}*
+Tanggal : ${tglNow()}
+Nama : ${$("dkNama").value.trim() || "(nama)"}
+Jenis : ${jenis}
+Nama file : ${namaFile || "(nama file)"}
+Keterangan : ${$("dkKet").value.trim() || "-"}
+
+Sudah mengirim ${jenis.toLowerCase()}. Mohon dicek. Terima kasih.`;
+}
+
+function cekDokumentasi() {
+  const f = $("dkFile").files[0];
+  $("dkKirim").disabled = !(f && $("dkNama").value.trim());
+  $("dkPrev").value = buatDok(f && f.name);
+}
+["dkNama", "dkKet"].forEach(id => $(id).addEventListener("input", cekDokumentasi));
+["dkJenis", "dkFile"].forEach(id => $(id).addEventListener("change", cekDokumentasi));
+
+$("dkKirim").addEventListener("click", async () => {
+  const f = $("dkFile").files[0];
+  const nama = $("dkNama").value.trim();
+  if (!f || !nama) return;
+  const jenis = $("dkJenis").value;
+  $("dkKirim").disabled = true;
+  $("dkStatus").textContent = "Mengunggah file, mohon tunggu...";
+  try {
+    const path = `dokumentasi/${todayISO()}/${Date.now()}_${safeName(f.name)}`;
+    const up = await sb.storage.from(CFG.BUCKET).upload(path, f, { contentType: f.type, upsert: false });
+    if (up.error) throw up.error;
+    const ins = await sb.from("dokumentasi").insert({
+      nama, jenis, nama_file: f.name, keterangan: $("dkKet").value.trim(), dikirim_oleh: me.id
+    });
+    if (ins.error) throw ins.error;
+    await log("upload_dokumentasi", `${jenis}: ${f.name}`);
+    await copyText(buatDok(f.name));
+    $("dkStatus").textContent = "File terunggah dan template disalin. Tempel di grup WhatsApp.";
+    window.open(CFG.WA, "_blank");
+  } catch (err) {
+    $("dkStatus").textContent = "Gagal: " + err.message;
+  } finally {
+    cekDokumentasi();
+  }
+});
+
+/* ==================== RIWAYAT (admin) ==================== */
+async function loadRiwayat() {
+  if (me.role !== "admin") return;
+  const r = await sb.from("activity_log").select("*").order("created_at", { ascending: false }).limit(200);
+  $("rwBody").innerHTML = r.error
+    ? `<tr><td colspan="4" class="note">Gagal memuat: ${esc(r.error.message)}</td></tr>`
+    : (r.data || []).map(x => `<tr><td>${esc(waktu(x.created_at))}</td><td>${esc(x.nama)}</td>
+        <td>${esc(x.aksi)}</td><td>${esc(x.detail)}</td></tr>`).join("")
+      || '<tr><td colspan="4" class="note">Belum ada aktivitas.</td></tr>';
+}
+
+/* ==================== KELOLA AKUN (admin) ==================== */
+async function loadAkun() {
+  if (me.role !== "admin") return;
+  const r = await sb.from("profiles").select("*").order("created_at");
+  if (r.error) return toast("Gagal memuat akun: " + r.error.message);
+  $("akBody").innerHTML = (r.data || []).map(p => `<tr>
+    <td>${esc(p.username)}</td><td>${esc(p.nama)}</td><td>${p.role === "admin" ? "Admin" : "Crew"}</td>
+    <td>${esc(p.jobdesk || "-")}</td><td>${p.aktif ? "Aktif" : "Nonaktif"}</td>
+    <td>${p.role === "crew"
+      ? `<button class="secondary" data-toggle="${esc(p.id)}" data-user="${esc(p.username)}" data-aktif="${p.aktif}">${p.aktif ? "Nonaktifkan" : "Aktifkan"}</button>`
+      : "-"}</td></tr>`).join("");
+}
+
+$("akBody").addEventListener("click", async e => {
+  const id = e.target.dataset.toggle;
+  if (!id) return;
+  const aktif = e.target.dataset.aktif === "true";
+  const r = await sb.from("profiles").update({ aktif: !aktif }).eq("id", id);
+  if (r.error) return alert("Gagal: " + r.error.message);
+  await log(aktif ? "nonaktifkan_akun" : "aktifkan_akun", e.target.dataset.user);
+  loadAkun();
+});
+
+$("akBtn").addEventListener("click", async () => {
+  $("akStatus").textContent = "Membuat akun...";
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    const res = await fetch(CFG.FN, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + session.access_token,
+        "apikey": CFG.KEY
+      },
+      body: JSON.stringify({
+        username: $("akUser").value.trim(),
+        password: $("akPass").value,
+        nama: $("akNama").value.trim(),
+        jobdesk: $("akJob").value
+      })
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(out.error || ("HTTP " + res.status));
+    $("akStatus").textContent = `Akun ${out.username} berhasil dibuat.`;
+    $("akUser").value = ""; $("akPass").value = ""; $("akNama").value = "";
+    loadAkun();
+  } catch (err) {
+    $("akStatus").textContent = "Gagal: " + err.message;
+  }
+});
+
+/* ==================== DOKUMENTASI & LAPORAN ABSEN ==================== */
+// (Laporan absen sudah dihapus sesuai permintaan; template shift menggantikannya.)
+
+/* ==================== JALANKAN ==================== */
+mulai();
+</script>
+</body>
+</html>
