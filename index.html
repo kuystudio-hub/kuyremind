@@ -34,7 +34,7 @@ label{display:flex;flex-direction:column;gap:6px;font-size:.78rem;color:var(--mu
 .login{background:#fff;border-radius:24px;padding:34px 28px;width:100%;max-width:380px;display:grid;gap:14px;text-align:center;box-shadow:0 30px 60px -20px rgba(0,0,0,.35)}
 .login h1{margin:0;font-size:1.15rem;color:var(--navy)}
 .login .sub{margin:-8px 0 4px;color:var(--muted);font-size:.9rem}
-.login form, .login label{text-align:left}
+.login form,.login label{text-align:left}
 .logo{width:72px;height:72px;border-radius:18px;justify-self:center;object-fit:cover;background:#fff}
 .err{color:var(--err);font-size:.88rem;min-height:1.2em;margin:0}
 
@@ -110,7 +110,7 @@ figcaption{font-size:.84rem;color:var(--muted);margin-top:6px}
   </form>
 </section>
 
-<!-- LAPORAN PUBLIK (dibuka lewat link) -->
+<!-- LAPORAN PUBLIK (dibuka lewat link, tanpa login) -->
 <section id="public" hidden>
   <header class="top">
     <div class="bar">
@@ -238,16 +238,16 @@ figcaption{font-size:.84rem;color:var(--muted);margin-top:6px}
     <!-- DOKUMENTASI -->
     <section id="v-dok" hidden>
       <div class="card">
-        <h2>Kirim Dokumentasi</h2>
+        <h2>Kirim Dokumentasi (langsung ke Google Drive)</h2>
         <div class="grid">
           <label>Nama <input id="dkNama" placeholder="Nama kamu"></label>
           <label>Jenis <select id="dkJenis"><option>Video keramaian toko</option><option>Foto gagal cetak</option><option>Briefing opening</option></select></label>
           <label>File (wajib) <input type="file" id="dkFile" accept="video/*,image/*"></label>
           <label>Keterangan (opsional) <input id="dkKet" placeholder="Contoh: jam 15.30"></label>
         </div>
-        <label style="margin-top:14px">Preview template <textarea id="dkPrev" rows="7" readonly></textarea></label>
+        <label style="margin-top:14px">Preview template <textarea id="dkPrev" rows="8" readonly></textarea></label>
         <div class="btnrow"><button class="wa" id="dkKirim" disabled>Unggah & Salin ke WA</button></div>
-        <p class="note" id="dkStatus"></p>
+        <p class="note" id="dkStatus">File maksimal 25 MB. Video panjang sebaiknya dikompres dulu.</p>
       </div>
     </section>
 
@@ -294,7 +294,9 @@ const CFG = {
   FN: "https://xgtdtubxqijvglcjdhqk.supabase.co/functions/v1/buat-akun",
   WA: "https://chat.whatsapp.com/I7yK7DSOnCC87p51J0xfNC",
   BUCKET: "laporan-foto",
-  DOMAIN: "app.local"
+  DOMAIN: "app.local",
+  DRIVE_URL: "https://script.google.com/macros/s/AKfycbx3nikYyAAPJ0YW7ba2GSSFoC80P8rRxhfTlXUu4ZIjy6PKIkwLuZd6rcKBl18TFRxm/exec",
+  DRIVE_TOKEN: "anomalikuy123"
 };
 
 const SECTIONS = [
@@ -323,7 +325,6 @@ const labelsOf = s => s.groups.flatMap(([l, n]) => Array.from({ length: n }, (_,
 const secOf = no => SECTIONS.find(s => s.no === no);
 const safeName = n => n.replace(/[^a-zA-Z0-9._-]/g, "_");
 const linkLaporan = t => location.origin + location.pathname + "?laporan=" + t;
-const toggleShow = (id, show) => { $(id).hidden = !show; };
 
 async function copyText(t) {
   try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; }
@@ -337,10 +338,8 @@ function toast(t) {
 function fatal(t) { const el = $("fatal"); el.textContent = t; el.hidden = false; }
 window.addEventListener("error", e => fatal("Terjadi error: " + e.message));
 window.addEventListener("unhandledrejection", e => fatal("Terjadi error: " + ((e.reason && e.reason.message) || e.reason)));
-
-function tampilkan(id) {
-  ["loading", "login", "public", "app"].forEach(x => { $(x).hidden = x !== id; });
-}
+function tampilkan(id) { ["loading", "login", "public", "app"].forEach(x => { $(x).hidden = x !== id; }); }
+const show = (id, on) => { $(id).hidden = !on; };
 
 /* ==================== STATE ==================== */
 let sb = null, me = null;
@@ -373,8 +372,9 @@ $("loginForm").addEventListener("submit", async e => {
   $("lBtn").textContent = "Memeriksa...";
   try {
     const username = $("lUser").value.trim().toLowerCase().split("@")[0];
-    const email = `${username}@${CFG.DOMAIN}`;
-    const { data, error } = await sb.auth.signInWithPassword({ email, password: $("lPass").value });
+    const { data, error } = await sb.auth.signInWithPassword({
+      email: `${username}@${CFG.DOMAIN}`, password: $("lPass").value
+    });
     if (error) { $("lErr").textContent = "Username atau password salah."; return; }
     await masuk(data.user.id);
   } catch (err) {
@@ -386,21 +386,12 @@ $("loginForm").addEventListener("submit", async e => {
 });
 
 async function masuk(uid) {
-  const { data: prof, error } = await sb.from("profiles").select("*").eq("id", uid).maybeSingle();
-  if (error) { tampilkan("login"); $("lErr").textContent = "Gagal membaca profil: " + error.message; return; }
-  if (!prof) {
-    await sb.auth.signOut();
-    tampilkan("login");
-    $("lErr").textContent = "Akun ini belum terdaftar di tabel profiles. Hubungi admin.";
-    return;
-  }
-  if (!prof.aktif) {
-    await sb.auth.signOut();
-    tampilkan("login");
-    $("lErr").textContent = "Akun ini dinonaktifkan.";
-    return;
-  }
-  me = prof;
+  const r = await sb.from("profiles").select("*").eq("id", uid).maybeSingle();
+  if (r.error) { tampilkan("login"); $("lErr").textContent = "Gagal membaca profil: " + r.error.message; return; }
+  if (!r.data) { await sb.auth.signOut(); tampilkan("login"); $("lErr").textContent = "Akun ini belum terdaftar. Hubungi admin."; return; }
+  if (!r.data.aktif) { await sb.auth.signOut(); tampilkan("login"); $("lErr").textContent = "Akun ini dinonaktifkan."; return; }
+
+  me = r.data;
   tampilkan("app");
   $("uNama").textContent = me.nama;
   $("uRole").textContent = me.role === "admin" ? "Admin" : "Crew";
@@ -427,11 +418,11 @@ function langsung() {
       .on("postgres_changes", { event: "*", schema: "public", table: "reports" }, () => loadReports())
       .on("postgres_changes", { event: "*", schema: "public", table: "shifts" }, () => loadShifts())
       .subscribe();
-  } catch (e) { /* realtime opsional */ }
+  } catch (e) { }
 }
 
 async function log(aksi, detail) {
-  try { await sb.from("activity_log").insert({ user_id: me.id, nama: me.nama, aksi, detail }); } catch (e) {}
+  try { await sb.from("activity_log").insert({ user_id: me.id, nama: me.nama, aksi, detail }); } catch (e) { }
 }
 
 /* ==================== NAVIGASI ==================== */
@@ -441,7 +432,7 @@ window.addEventListener("hashchange", () => { if (me) routeKe(location.hash.slic
 
 function routeKe(v) {
   if (!VIEWS.includes(v) || (ADMIN_VIEWS.includes(v) && me.role !== "admin")) v = "daily";
-  VIEWS.forEach(x => toggleShow("v-" + x, x === v));
+  VIEWS.forEach(x => show("v-" + x, x === v));
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.v === v));
   if (v === "riwayat") loadRiwayat();
   if (v === "akun") loadAkun();
@@ -539,8 +530,7 @@ async function kirim(no) {
         const path = `${tgl}/${no}/${i + 1}_${Date.now()}_${safeName(p.file.name)}`;
         const up = await sb.storage.from(CFG.BUCKET).upload(path, p.file, { contentType: p.file.type, upsert: false });
         if (up.error) throw up.error;
-        const url = sb.storage.from(CFG.BUCKET).getPublicUrl(path).data.publicUrl;
-        slots.push({ label: labs[i], url });
+        slots.push({ label: labs[i], url: sb.storage.from(CFG.BUCKET).getPublicUrl(path).data.publicUrl });
       } else if (p && p.fromUrl) {
         slots.push({ label: labs[i], url: p.fromUrl });
       } else if (lama[i] && lama[i].url) {
@@ -557,7 +547,7 @@ async function kirim(no) {
     delete pending[no];
     await log("kirim_daily", `${s.title} (${tgl})`);
     await loadReports();
-    msgs[no] = "Tersimpan. Laporan bagian ini sudah tampil di tab Laporan Daily.";
+    msgs[no] = "Tersimpan. Bagian ini sudah tampil di tab Laporan Daily.";
     await cekSelesai();
     toast(`Bagian "${s.title}" berhasil dikirim.`);
   } catch (err) {
@@ -655,8 +645,7 @@ function renderLaporan() {
     const n = v ? v.slots.filter(y => y.url).length : 0;
     return `<tr><td>${s.no}</td><td>${esc(s.title)}</td><td>${n}</td><td>${v ? "Terkirim" : "Belum"}</td></tr>`;
   }).join("");
-  $("laporanSecs").innerHTML = rows.map(({ s, v }) => `
-    <div class="card">
+  $("laporanSecs").innerHTML = rows.map(({ s, v }) => `<div class="card">
       <div class="sechead">
         <h2>${s.no}. ${esc(s.title)}</h2>
         <span class="badge ${v ? "ok" : ""}">${v ? "Terkirim" : "Belum"}</span>
@@ -674,7 +663,7 @@ $("btnShare").addEventListener("click", async () => {
   else alert("Salin link ini: " + link);
 });
 
-/* ==================== LAPORAN PUBLIK ==================== */
+/* ==================== LAPORAN PUBLIK (tanpa login) ==================== */
 async function tampilkanPublik(t) {
   tampilkan("public");
   $("pubTgl").textContent = fmtTgl(t);
@@ -705,8 +694,8 @@ async function tampilkanPublik(t) {
 /* ==================== INPUT SHIFT ==================== */
 function updateShiftForm() {
   const p = $("shPil").value;
-  toggleShow("shIzinBox", p === "Izin");
-  toggleShow("shLongBox", p === "Longshift" || p === "Ngelongshift");
+  show("shIzinBox", p === "Izin");
+  show("shLongBox", p === "Longshift" || p === "Ngelongshift");
   $("shHint").textContent = { "Shift 1": "Shift 1: 13.00 - 17.00", "Shift 2": "Shift 2: 17.00 - 21.00" }[p] || "";
 }
 $("shPil").addEventListener("change", updateShiftForm);
@@ -768,7 +757,7 @@ $("shForm").addEventListener("submit", async e => {
   lastShift = { nama: rec.nama, jobdesk: rec.jobdesk, tanggal: rec.tanggal, pilihan: rec.pilihan,
     izinPengganti: rec.izin_pengganti, bagian: rec.bagian, menggantikan: rec.menggantikan };
   $("shTpl").textContent = buatTemplateShift(lastShift);
-  toggleShow("shTplBox", true);
+  show("shTplBox", true);
   e.target.reset();
   $("shTgl").value = tgl;
   updateShiftForm();
@@ -819,8 +808,17 @@ $("btnCsv").addEventListener("click", () => {
   a.click();
 });
 
-/* ==================== DOKUMENTASI ==================== */
-function buatDok(namaFile) {
+/* ==================== DOKUMENTASI (langsung ke Google Drive) ==================== */
+function bacaBase64(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result.split(",")[1]);
+    r.onerror = () => reject(new Error("Gagal membaca file"));
+    r.readAsDataURL(file);
+  });
+}
+
+function buatDok(namaFile, linkFile) {
   const jenis = $("dkJenis").value;
   return `*DOKUMENTASI - ${jenis.toUpperCase()}*
 Tanggal : ${tglNow()}
@@ -828,6 +826,7 @@ Nama : ${$("dkNama").value.trim() || "(nama)"}
 Jenis : ${jenis}
 Nama file : ${namaFile || "(nama file)"}
 Keterangan : ${$("dkKet").value.trim() || "-"}
+Link file : ${linkFile || "(belum diunggah)"}
 
 Sudah mengirim ${jenis.toLowerCase()}. Mohon dicek. Terima kasih.`;
 }
@@ -835,7 +834,7 @@ Sudah mengirim ${jenis.toLowerCase()}. Mohon dicek. Terima kasih.`;
 function cekDokumentasi() {
   const f = $("dkFile").files[0];
   $("dkKirim").disabled = !(f && $("dkNama").value.trim());
-  $("dkPrev").value = buatDok(f && f.name);
+  $("dkPrev").value = buatDok(f && f.name, "");
 }
 ["dkNama", "dkKet"].forEach(id => $(id).addEventListener("input", cekDokumentasi));
 ["dkJenis", "dkFile"].forEach(id => $(id).addEventListener("change", cekDokumentasi));
@@ -844,20 +843,40 @@ $("dkKirim").addEventListener("click", async () => {
   const f = $("dkFile").files[0];
   const nama = $("dkNama").value.trim();
   if (!f || !nama) return;
-  const jenis = $("dkJenis").value;
+  if (f.size > 25 * 1024 * 1024) {
+    $("dkStatus").textContent = "File terlalu besar (maksimal 25 MB). Kompres dulu sebelum mengunggah.";
+    return;
+  }
   $("dkKirim").disabled = true;
-  $("dkStatus").textContent = "Mengunggah file, mohon tunggu...";
+  $("dkStatus").textContent = "Mengunggah ke Google Drive, mohon tunggu...";
   try {
-    const path = `dokumentasi/${todayISO()}/${Date.now()}_${safeName(f.name)}`;
-    const up = await sb.storage.from(CFG.BUCKET).upload(path, f, { contentType: f.type, upsert: false });
-    if (up.error) throw up.error;
+    const base64 = await bacaBase64(f);
+    const res = await fetch(CFG.DRIVE_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        token: CFG.DRIVE_TOKEN,
+        namaFile: f.name,
+        mime: f.type || "application/octet-stream",
+        base64
+      })
+    });
+    const hasil = await res.json();
+    if (!hasil.ok) throw new Error(hasil.error || "Upload ke Drive gagal");
+
     const ins = await sb.from("dokumentasi").insert({
-      nama, jenis, nama_file: f.name, keterangan: $("dkKet").value.trim(), dikirim_oleh: me.id
+      nama,
+      jenis: $("dkJenis").value,
+      nama_file: f.name,
+      keterangan: $("dkKet").value.trim(),
+      link_drive: hasil.link,
+      dikirim_oleh: me.id
     });
     if (ins.error) throw ins.error;
-    await log("upload_dokumentasi", `${jenis}: ${f.name}`);
-    await copyText(buatDok(f.name));
-    $("dkStatus").textContent = "File terunggah dan template disalin. Tempel di grup WhatsApp.";
+
+    await log("upload_dokumentasi", `${$("dkJenis").value}: ${f.name}`);
+    await copyText(buatDok(f.name, hasil.link));
+    $("dkStatus").textContent = "Berhasil masuk Google Drive dan template disalin. Tempel di grup WhatsApp.";
     window.open(CFG.WA, "_blank");
   } catch (err) {
     $("dkStatus").textContent = "Gagal: " + err.message;
@@ -927,9 +946,6 @@ $("akBtn").addEventListener("click", async () => {
     $("akStatus").textContent = "Gagal: " + err.message;
   }
 });
-
-/* ==================== DOKUMENTASI & LAPORAN ABSEN ==================== */
-// (Laporan absen sudah dihapus sesuai permintaan; template shift menggantikannya.)
 
 /* ==================== JALANKAN ==================== */
 mulai();
