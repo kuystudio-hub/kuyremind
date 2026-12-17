@@ -296,7 +296,8 @@ const CFG = {
   BUCKET: "laporan-foto",
   DOMAIN: "app.local",
   DRIVE_URL: "https://script.google.com/macros/s/AKfycbx3nikYyAAPJ0YW7ba2GSSFoC80P8rRxhfTlXUu4ZIjy6PKIkwLuZd6rcKBl18TFRxm/exec",
-  DRIVE_TOKEN: "anomalikuy123"
+  DRIVE_TOKEN: "anomalikuy123",
+  FOLDER_DRIVE: "https://drive.google.com/drive/folders/18VD0gKc1lIz1QjxFYATtMDL4UhOVzroG"
 };
 
 const SECTIONS = [
@@ -325,6 +326,7 @@ const labelsOf = s => s.groups.flatMap(([l, n]) => Array.from({ length: n }, (_,
 const secOf = no => SECTIONS.find(s => s.no === no);
 const safeName = n => n.replace(/[^a-zA-Z0-9._-]/g, "_");
 const linkLaporan = t => location.origin + location.pathname + "?laporan=" + t;
+const show = (id, on) => { $(id).hidden = !on; };
 
 async function copyText(t) {
   try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; }
@@ -339,7 +341,6 @@ function fatal(t) { const el = $("fatal"); el.textContent = t; el.hidden = false
 window.addEventListener("error", e => fatal("Terjadi error: " + e.message));
 window.addEventListener("unhandledrejection", e => fatal("Terjadi error: " + ((e.reason && e.reason.message) || e.reason)));
 function tampilkan(id) { ["loading", "login", "public", "app"].forEach(x => { $(x).hidden = x !== id; }); }
-const show = (id, on) => { $(id).hidden = !on; };
 
 /* ==================== STATE ==================== */
 let sb = null, me = null;
@@ -818,6 +819,23 @@ function bacaBase64(file) {
   });
 }
 
+// Kirim file ke Apps Script. Jika balasan diblokir browser, file tetap dikirim
+// dan dianggap berhasil (cek folder Drive untuk memastikan).
+async function kirimKeDrive(payload) {
+  const body = JSON.stringify(payload);
+  const header = { "Content-Type": "text/plain;charset=utf-8" };
+  try {
+    const res = await fetch(CFG.DRIVE_URL, { method: "POST", headers: header, body });
+    const hasil = await res.json();
+    if (!hasil.ok) throw new Error(hasil.error || "Upload ke Drive gagal");
+    return { link: hasil.link, sementara: false };
+  } catch (err) {
+    if (!(err instanceof TypeError)) throw err;
+    await fetch(CFG.DRIVE_URL, { method: "POST", mode: "no-cors", headers: header, body });
+    return { link: CFG.FOLDER_DRIVE, sementara: true };
+  }
+}
+
 function buatDok(namaFile, linkFile) {
   const jenis = $("dkJenis").value;
   return `*DOKUMENTASI - ${jenis.toUpperCase()}*
@@ -851,18 +869,12 @@ $("dkKirim").addEventListener("click", async () => {
   $("dkStatus").textContent = "Mengunggah ke Google Drive, mohon tunggu...";
   try {
     const base64 = await bacaBase64(f);
-    const res = await fetch(CFG.DRIVE_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({
-        token: CFG.DRIVE_TOKEN,
-        namaFile: f.name,
-        mime: f.type || "application/octet-stream",
-        base64
-      })
+    const hasil = await kirimKeDrive({
+      token: CFG.DRIVE_TOKEN,
+      namaFile: f.name,
+      mime: f.type || "application/octet-stream",
+      base64
     });
-    const hasil = await res.json();
-    if (!hasil.ok) throw new Error(hasil.error || "Upload ke Drive gagal");
 
     const ins = await sb.from("dokumentasi").insert({
       nama,
@@ -876,7 +888,9 @@ $("dkKirim").addEventListener("click", async () => {
 
     await log("upload_dokumentasi", `${$("dkJenis").value}: ${f.name}`);
     await copyText(buatDok(f.name, hasil.link));
-    $("dkStatus").textContent = "Berhasil masuk Google Drive dan template disalin. Tempel di grup WhatsApp.";
+    $("dkStatus").textContent = hasil.sementara
+      ? "File dikirim ke Drive dan template disalin. Cek folder Drive untuk memastikan file masuk, lalu tempel di grup WhatsApp."
+      : "Berhasil masuk Google Drive dan template disalin. Tempel di grup WhatsApp.";
     window.open(CFG.WA, "_blank");
   } catch (err) {
     $("dkStatus").textContent = "Gagal: " + err.message;
@@ -923,6 +937,8 @@ $("akBtn").addEventListener("click", async () => {
   $("akStatus").textContent = "Membuat akun...";
   try {
     const { data: { session } } = await sb.auth.getSession();
+    if (!session) throw new Error("Sesi login habis, silakan login ulang.");
+
     const res = await fetch(CFG.FN, {
       method: "POST",
       headers: {
@@ -937,8 +953,12 @@ $("akBtn").addEventListener("click", async () => {
         jobdesk: $("akJob").value
       })
     });
-    const out = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(out.error || ("HTTP " + res.status));
+
+    const teks = await res.text();
+    let out = {};
+    try { out = JSON.parse(teks); } catch (e) { out = { error: teks }; }
+    if (!res.ok) throw new Error(`(${res.status}) ${out.error || teks}`);
+
     $("akStatus").textContent = `Akun ${out.username} berhasil dibuat.`;
     $("akUser").value = ""; $("akPass").value = ""; $("akNama").value = "";
     loadAkun();
